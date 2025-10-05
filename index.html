@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Gestor de Actividades - Registra, visualiza y analiza tus actividades diarias">
+    <title>Gestor de Actividades</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9ff 100%);
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            padding: 28px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+        .card:hover {
+            box-shadow: 0 12px 28px rgba(102, 126, 234, 0.15);
+        }
+        h1 {
+            color: #4c51bf;
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+        h2 {
+            color: #5a67d8;
+            font-size: 22px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        h2::before {
+            content: '➕';
+            font-size: 24px;
+            color: #667eea;
+        }
+        .subtitle {
+            color: #6b7280;
+            margin-bottom: 0;
+            font-size: 14px;
+        }
+        .input-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        input {
+            padding: 16px 20px;
+            border: 2px solid #e0e7ff;
+            border-radius: 12px;
+            font-size: 17px;
+            width: 100%;
+            transition: all 0.3s;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.08);
+            background: white;
+        }
+        input:focus {
+            outline: none;
+            border-color: #818cf8;
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.25);
+            transform: translateY(-2px);
+            background: #fefeff;
+        }
+        input::placeholder {
+            color: #a5b4fc;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+        .btn-add {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-size: 18px;
+            padding: 16px 32px;
+            box-shadow: 0 4px 16px rgba(102, 126, 234, 0.4);
+            transform: scale(1);
+            transition: all 0.3s;
+        }
+        .btn-add:hover {
+            background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.6);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            margin-left: 8px;
+        }
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            margin-left: 8px;
+        }
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        }
+        .btn-warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            margin-left: 8px;
+        }
+        .btn-warning:hover {
+            background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+        }
+        .suggestions {
+            position: absolute;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin-top: 4px;
+            width: 100%;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 10;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .suggestion-item {
+            padding: 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+        }
+        .suggestion-item:hover {
+            background: #f5f5f5;
+        }
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background: white;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 900px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .close {
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #999;
+        }
+        .close:hover {
+            color: #333;
+        }
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .calendar-nav button {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            color: #333;
+        }
+        .calendar-nav button:hover {
+            background: #e0e0e0;
+        }
+        .day-name {
+            text-align: center;
+            font-weight: 600;
+            color: #666;
+            padding: 8px;
+            font-size: 14px;
+        }
+        .day-cell {
+            min-height: 80px;
+            border: 1px solid #e0e0e0;
+            padding: 4px;
+            border-radius: 4px;
+        }
+        .day-cell.empty {
+            background: #f9f9f9;
+        }
+        .day-number {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+        .activity-tag {
+            font-size: 11px;
+            background: #e0e7ff;
+            color: #4338ca;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pattern-item {
+            border-left: 4px solid #9333ea;
+            padding-left: 12px;
+            margin-bottom: 16px;
+        }
+        .pattern-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+        .pattern-detail {
+            font-size: 14px;
+            color: #666;
+            margin: 2px 0;
+        }
+        .activity-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+        .delete-btn {
+            background: #ef4444;
+            padding: 6px 12px;
+            font-size: 14px;
+        }
+        .delete-btn:hover {
+            background: #dc2626;
+        }
+        .empty-state {
+            color: #999;
+            font-size: 14px;
+            font-style: italic;
+        }
+        @media (max-width: 768px) {
+            .button-group {
+                flex-direction: column;
+            }
+            button {
+                width: 100%;
+                margin-left: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>📅 Gestor de Actividades</h1>
+            <p class="subtitle">Registra, visualiza y analiza tus actividades</p>
+        </div>
+
+        <div class="card">
+            <h2>Nueva Actividad</h2>
+            
+            <div class="input-wrapper">
+                <input 
+                    type="text" 
+                    id="activityName" 
+                    list="activityList"
+                    placeholder="¿Qué actividad deseas registrar? 📝" 
+                    onkeypress="if(event.key==='Enter') addActivity()"
+                    autocomplete="off">
+                <datalist id="activityList"></datalist>
+                <div id="suggestions" class="suggestions" style="display: none;"></div>
+            </div>
+            <input type="date" id="activityDate" style="display: none;">
+            
+            <div class="button-group">
+                <button class="btn-add" onclick="addActivity()">➕ Agregar Actividad</button>
+                <button class="btn-secondary" onclick="openModal('calendar')">📆 Ver Calendario</button>
+                <button class="btn-warning" onclick="openModal('patterns')">📊 Ver Patrones</button>
+                <button class="btn-danger" onclick="openModal('activities')">📋 Ver Actividades</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="calendarModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('calendar')">&times;</span>
+            <div class="calendar-header">
+                <h2>📆 Calendario</h2>
+                <div class="calendar-nav">
+                    <button onclick="changeMonth(-1)">←</button>
+                    <span id="currentMonth" style="margin: 0 16px; font-weight: 600;"></span>
+                    <button onclick="changeMonth(1)">→</button>
+                </div>
+            </div>
+            <div id="calendar" class="calendar"></div>
+        </div>
+    </div>
+
+    <div id="patternsModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('patterns')">&times;</span>
+            <h2>📊 Análisis de Patrones</h2>
+            <div id="patterns"></div>
+        </div>
+    </div>
+
+    <div id="activitiesModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('activities')">&times;</span>
+            <h2>📋 Actividades Recientes</h2>
+            <div id="recentActivities"></div>
+        </div>
+    </div>
+
+    <script>
+        let activities = JSON.parse(localStorage.getItem('activities') || '[]');
+        let currentMonth = new Date();
+
+        const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+                            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+        const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+        function saveActivities() {
+            localStorage.setItem('activities', JSON.stringify(activities));
+            renderPatterns();
+            renderActivities();
+            renderCalendar();
+            updateDropdown();
+        }
+
+        function updateDropdown() {
+            const datalist = document.getElementById('activityList');
+            const uniqueNames = [...new Set(activities.map(a => a.name))].sort();
+            
+            datalist.innerHTML = '';
+            uniqueNames.forEach(name => {
+                datalist.innerHTML += `<option value="${name}">`;
+            });
+        }
+
+        function addActivity() {
+            const name = document.getElementById('activityName').value.trim();
+            const date = document.getElementById('activityDate').value;
+
+            if (!name) {
+                alert('Por favor escribe el nombre de la actividad');
+                return;
+            }
+
+            activities.push({
+                id: Date.now(),
+                name: name,
+                date: date
+            });
+
+            document.getElementById('activityName').value = '';
+            setTodayDate();
+            saveActivities();
+            
+            const btn = event.target;
+            const originalText = btn.textContent;
+            btn.textContent = '✓ Agregado!';
+            setTimeout(() => {
+                btn.textContent = originalText;
+            }, 1000);
+        }
+
+        function deleteActivity(id) {
+            if (confirm('¿Eliminar esta actividad?')) {
+                activities = activities.filter(a => a.id !== id);
+                saveActivities();
+            }
+        }
+
+        function openModal(type) {
+            const modals = {
+                'calendar': 'calendarModal',
+                'patterns': 'patternsModal',
+                'activities': 'activitiesModal'
+            };
+            
+            if (type === 'calendar') renderCalendar();
+            if (type === 'patterns') renderPatterns();
+            if (type === 'activities') renderActivities();
+            
+            document.getElementById(modals[type]).style.display = 'block';
+        }
+
+        function closeModal(type) {
+            const modals = {
+                'calendar': 'calendarModal',
+                'patterns': 'patternsModal',
+                'activities': 'activitiesModal'
+            };
+            document.getElementById(modals[type]).style.display = 'none';
+        }
+
+        function changeMonth(direction) {
+            currentMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + direction, 1);
+            renderCalendar();
+        }
+
+        function showSuggestions() {
+            const input = document.getElementById('activityName');
+            const value = input.value.toLowerCase();
+            const suggestionsDiv = document.getElementById('suggestions');
+
+            if (value.length === 0) {
+                suggestionsDiv.style.display = 'none';
+                return;
+            }
+
+            const uniqueNames = [...new Set(activities.map(a => a.name))];
+            const filtered = uniqueNames.filter(name => 
+                name.toLowerCase().includes(value)
+            );
+
+            if (filtered.length === 0) {
+                suggestionsDiv.style.display = 'none';
+                return;
+            }
+
+            suggestionsDiv.innerHTML = filtered.map(name => 
+                `<div class="suggestion-item" onclick="selectSuggestion('${name.replace(/'/g, "\\'")}')">${name}</div>`
+            ).join('');
+            suggestionsDiv.style.display = 'block';
+        }
+
+        function selectSuggestion(name) {
+            document.getElementById('activityName').value = name;
+            document.getElementById('suggestions').style.display = 'none';
+        }
+
+        function calculatePatterns() {
+            const grouped = {};
+            
+            activities.forEach(activity => {
+                if (!grouped[activity.name]) {
+                    grouped[activity.name] = [];
+                }
+                grouped[activity.name].push(new Date(activity.date));
+            });
+
+            const patterns = {};
+            
+            Object.keys(grouped).forEach(name => {
+                const dates = grouped[name].sort((a, b) => a - b);
+                
+                if (dates.length > 1) {
+                    let totalDays = 0;
+                    for (let i = 1; i < dates.length; i++) {
+                        const diff = (dates[i] - dates[i-1]) / (1000 * 60 * 60 * 24);
+                        totalDays += diff;
+                    }
+                    const avgDays = Math.round(totalDays / (dates.length - 1));
+                    const lastDate = dates[dates.length - 1];
+                    const nextExpected = new Date(lastDate.getTime() + (avgDays * 24 * 60 * 60 * 1000));
+                    
+                    patterns[name] = {
+                        count: dates.length,
+                        avgDays: avgDays,
+                        nextExpected: nextExpected.toLocaleDateString('es-ES')
+                    };
+                } else {
+                    patterns[name] = {
+                        count: 1,
+                        avgDays: null
+                    };
+                }
+            });
+
+            return patterns;
+        }
+
+        function renderCalendar() {
+            const year = currentMonth.getFullYear();
+            const month = currentMonth.getMonth();
+            
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const daysInMonth = lastDay.getDate();
+            const startDayOfWeek = firstDay.getDay();
+            
+            let html = '';
+            
+            dayNames.forEach(day => {
+                html += `<div class="day-name">${day}</div>`;
+            });
+            
+            for (let i = 0; i < startDayOfWeek; i++) {
+                html += '<div class="day-cell empty"></div>';
+            }
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const currentDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dayActivities = activities.filter(a => a.date === currentDate);
+                
+                html += '<div class="day-cell">';
+                html += `<div class="day-number">${day}</div>`;
+                dayActivities.forEach(activity => {
+                    html += `<div class="activity-tag" title="${activity.name}">${activity.name}</div>`;
+                });
+                html += '</div>';
+            }
+            
+            document.getElementById('currentMonth').textContent = 
+                `${monthNames[currentMonth.getMonth()]} ${currentMonth.getFullYear()}`;
+            document.getElementById('calendar').innerHTML = html;
+        }
+
+        function renderPatterns() {
+            const patterns = calculatePatterns();
+            const patternsDiv = document.getElementById('patterns');
+            
+            if (Object.keys(patterns).length === 0) {
+                patternsDiv.innerHTML = '<p class="empty-state">Agrega actividades para ver patrones</p>';
+            } else {
+                patternsDiv.innerHTML = Object.entries(patterns).map(([name, data]) => `
+                    <div class="pattern-item">
+                        <div class="pattern-name">${name}</div>
+                        <div class="pattern-detail">⏱️ Registros: ${data.count}</div>
+                        ${data.avgDays ? `
+                            <div class="pattern-detail">📈 Promedio: cada ${data.avgDays} día${data.avgDays !== 1 ? 's' : ''}</div>
+                            <div class="pattern-detail" style="color: #667eea; font-weight: 600;">🔮 Próxima: ${data.nextExpected}</div>
+                        ` : ''}
+                    </div>
+                `).join('');
+            }
+        }
+
+        function renderActivities() {
+            const recentDiv = document.getElementById('recentActivities');
+            if (activities.length === 0) {
+                recentDiv.innerHTML = '<p class="empty-state">No hay actividades registradas</p>';
+            } else {
+                recentDiv.innerHTML = [...activities].reverse().slice(0, 20).map(activity => `
+                    <div class="activity-item">
+                        <div>
+                            <div style="font-weight: 600;">${activity.name}</div>
+                            <div style="font-size: 14px; color: #666;">${new Date(activity.date).toLocaleDateString('es-ES')}</div>
+                        </div>
+                        <button class="delete-btn" onclick="deleteActivity(${activity.id})">✕</button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function setTodayDate() {
+            const today = new Date();
+            const dateString = today.toISOString().split('T')[0];
+            document.getElementById('activityDate').value = dateString;
+        }
+
+        document.getElementById('activityName').addEventListener('input', showSuggestions);
+        document.getElementById('activityName').addEventListener('focus', showSuggestions);
+        
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.input-wrapper')) {
+                document.getElementById('suggestions').style.display = 'none';
+            }
+        });
+
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+            }
+        }
+
+        setTodayDate();
+        updateDropdown();
+    </script>
+</body>
+</html>
